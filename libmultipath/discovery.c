@@ -156,7 +156,7 @@ repeat:
 	/*
 	 * 1. If we found an invalid character, it can't be mangled by udev,
 	 *    use original WWID.
-	 * 2. If we didn't found a `\xHH`, it isn't mangled, use original.
+	 * 2. If we didn't find a `\xHH`, it isn't mangled, use original.
 	 * 3. If the unmangled WWID is known, use it.
 	 * 4. If the original WWID is known, use it.
 	 * 5. If in doubt, use the unmangled WWID.
