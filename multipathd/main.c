@@ -1801,6 +1801,9 @@ uev_update_path (struct uevent *uev, struct vectors * vecs)
 	}
 out:
 	lock_cleanup_pop(vecs->lock);
+	/* pp->initialized must not be INIT_PARTIAL if needs_reinit is set */
+	if (needs_reinit)
+		return uev_add_path(uev, vecs, 1);
 	if (!pp) {
 		/* If the path is blacklisted, print a debug/non-default verbosity message. */
 		if (uev->udev) {
@@ -1819,9 +1822,6 @@ out:
 
 		condlog(0, "%s: spurious uevent, path not found", uev->kernel);
 	}
-	/* pp->initialized must not be INIT_PARTIAL if needs_reinit is set */
-	if (needs_reinit)
-		retval = uev_add_path(uev, vecs, 1);
 	return retval;
 }
 
