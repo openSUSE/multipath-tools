@@ -770,7 +770,7 @@ static struct hwentry default_hw[] = {
 	{
 		// FlashSystem 900 NVMe (RamSan): 9840-AE3, 9843-AE3 and 9843-UF3
 		.vendor        = "NVME",
-		.product       = "FlashSystem",
+		.product       = "FlashSystem-9840",
 		.no_path_retry = NO_PATH_RETRY_FAIL,
 	},
 	{
