@@ -1474,6 +1474,18 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = 30,
 	},
 	/*
+	 * Zadara
+	 */
+	{
+		// Virtual Private Storage Array
+		.vendor        = "Zadara",
+		.product       = "VPSA",
+		.pgpolicy      = GROUP_BY_PRIO,
+		.prio_name     = PRIO_ALUA,
+		.pgfailback    = -FAILBACK_IMMEDIATE,
+		.no_path_retry = 10,
+	},
+	/*
 	 * EOL
 	 */
 	{
