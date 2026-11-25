@@ -412,8 +412,8 @@ static struct hwentry default_hw[] = {
 		.pgpolicy      = MULTIBUS,
 		.no_path_retry = 30,
 	},
-		// EMC Celerra
 	{
+		// Celerra
 		.vendor        = "EMC",
 		.product       = "Celerra",
 		.pgpolicy      = MULTIBUS,
