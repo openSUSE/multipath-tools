@@ -1462,6 +1462,18 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = NO_PATH_RETRY_QUEUE,
 	},
 	/*
+	 * StorONE
+	 */
+	{
+		// S1
+		.vendor        = "STORONE",
+		.product       = "S1",
+		.pgpolicy      = GROUP_BY_PRIO,
+		.prio_name     = PRIO_ALUA,
+		.pgfailback    = -FAILBACK_IMMEDIATE,
+		.no_path_retry = 30,
+	},
+	/*
 	 * EOL
 	 */
 	{
