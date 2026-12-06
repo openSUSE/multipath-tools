@@ -710,7 +710,7 @@ static struct hwentry default_hw[] = {
 		.prio_name     = PRIO_ALUA,
 	},
 	{
-		/* FlashSystem(Storwize/SVC) NVMe */
+		// FlashSystem NVMe (Storwize/SVC)
 		.vendor        = "NVME",
 		.product       = "IBM[ ]+2145",
 		.no_path_retry = NO_PATH_RETRY_QUEUE,
@@ -774,9 +774,9 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = NO_PATH_RETRY_FAIL,
 	},
 	{
-		/* (DDN) DCS9900, SONAS 2851-DR1 */
+		// (DDN) DCS9x00 / SONAS
 		.vendor        = "IBM",
-		.product       = "^(DCS9900|2851)",
+		.product       = "^(DCS9900|2851|DCS9550)",
 		.pgpolicy      = GROUP_BY_PRIO,
 		.pgfailback    = -FAILBACK_IMMEDIATE,
 		.prio_name     = PRIO_ALUA,
