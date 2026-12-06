@@ -284,16 +284,17 @@ static struct hwentry default_hw[] = {
 		.pgpolicy      = MULTIBUS,
 	},
 	{
-		/* EF3010 */
+		// (Dot Hill) EF Series
 		.vendor        = "DDN",
-		.product       = "^EF3010",
-		.pgpolicy      = MULTIBUS,
+		.product       = "^EF",
+		.pgpolicy      = GROUP_BY_PRIO,
+		.pgfailback    = -FAILBACK_IMMEDIATE,
 		.no_path_retry = 30,
 	},
 	{
-		/* EF3015 / S2A and SFA families */
+		// S2A and SFA families
 		.vendor        = "DDN",
-		.product       = "^(EF3015|S2A|SFA)",
+		.product       = "^(S2A|SFA)",
 		.pgpolicy      = GROUP_BY_PRIO,
 		.pgfailback    = -FAILBACK_IMMEDIATE,
 		.prio_name     = PRIO_ALUA,
