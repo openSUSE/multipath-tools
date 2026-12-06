@@ -1081,6 +1081,13 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = 12,
 		.prio_name     = PRIO_ALUA,
 	},
+	{
+		// IET (iSCSI Enterprise Target) / TGT (Linux SCSI Target Framework)
+		.vendor        = "^IET",
+		.product       = "VIRTUAL-DISK",
+		.pgpolicy      = MULTIBUS,
+		.no_path_retry = 30,
+	},
 	/*
 	 * DataCore
 	 */
