@@ -216,26 +216,26 @@ multipaths. Possible values are:
 .RS
 .TP
 .I failover
-One path per priority group.
+One priority group per path, without grouping paths that share the same
+attributes.
 .TP
 .I multibus
-All paths in one priority group.
+All paths in a single priority group.
 .TP
 .I group_by_serial
-One priority group per serial number.
+One priority group per serial number, obtained from the SCSI VPD page 0x80.
 .TP
 .I group_by_prio
-One priority group per priority value. Priorities are determined by
-callout programs specified as a global, per-controller or
-per-multipath option in the configuration file.
+One priority group per path priority value, obtained from the configured
+prioritizer.
 .TP
 .I group_by_node_name
-One priority group per target node name. Target node names are fetched
-in \fI/sys/class/fc_transport/target*/node_name\fR.
+One priority group per target node name, obtained from transport target
+attributes in sysfs.
 .TP
 .I group_by_tpg
-One priority group per ALUA target port group. In order to use this policy,
-all paths in the multipath device must have \fIprio\fR set to \fBalua\fR.
+One priority group per ALUA target port group. Requires paths to use
+the \fBalua\fR prioritizer.
 .TP
 The default is: \fBfailover\fR
 .RE
