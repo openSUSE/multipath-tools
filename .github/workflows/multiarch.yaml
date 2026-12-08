@@ -39,7 +39,6 @@ jobs:
           - debian-sid
           - fedora-rawhide
           - opensuse-tumbleweed
-        arch: [ppc64le, s390x, 386, arm/v7]
         variant:
           - arch: ppc64le
             runner: ubuntu-24.04
