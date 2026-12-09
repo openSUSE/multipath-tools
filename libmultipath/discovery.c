@@ -37,6 +37,7 @@
 #include "print.h"
 #include "strbuf.h"
 #include "pgpolicies.h"
+#include "wwids.h"
 
 #define VPD_BUFLEN 4096
 
@@ -44,6 +45,133 @@ struct vpd_vendor_page vpd_vendor_pages[VPD_VP_ARRAY_SIZE] = {
 	[VPD_VP_UNDEF]	= { 0x00, "undef" },
 	[VPD_VP_HP3PAR]	= { 0xc0, "hp3par" },
 };
+
+/* from libdm/libdm-common.c; license: LGPL-2.1-only */
+static bool _is_whitelisted_char(char c)
+{
+	/*
+	 * Actually, DM supports any character in a device name.
+	 * This whitelist is just for proper integration with udev.
+	 */
+	if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
+	    (c >= 'a' && c <= 'z') || strchr("#+-.:=@_", c) != NULL || (c & 0x80))
+		return true;
+
+	return false;
+}
+
+/*
+ * If s points to a valid mangle sequence "\xHH", return the value of HH,
+ * otherwise -1. end points to the terminating NUL of the string.
+ * udev mangling always outputs 2-digit hex numbers.
+ */
+static int parse_mangle_seq(const char *s, const char *end)
+{
+	char hex[3];
+
+	if (s + 4 > end || s[0] != '\\' || s[1] != 'x' ||
+	    sscanf(s + 2, "%2[A-Fa-f0-9]", hex) != 1 || strlen(hex) != 2)
+		return -1;
+	return strtol(hex, NULL, 16);
+}
+
+/* Allow non-ascii unicode, but avoid non-printable characters */
+static char unmangled_char(int c)
+{
+	return (c & 0x80) || isprint(c) ? c : '_';
+}
+
+size_t maybe_unmangle_wwid(char new_wwid[WWID_SIZE], const char *wwid)
+{
+	char buf[WWID_SIZE], *dst;
+	const char *src, *end;
+	bool mangled = false, invalid = false, bad = false;
+	bool keep_invalid = true;
+	size_t rc;
+
+	if (!wwid) {
+		*new_wwid = '\0';
+		return 0;
+	}
+
+	/* the length of the string might be > WWID_SIZE - 1 */
+	end = wwid + strlen(wwid);
+	/*
+	 * A correctly mangled string doesn't contain invalid characters.
+	 * In particular, if the original string contained `\xXY`, it will
+	 * itself be mangled to '\x5cxXY`.
+	 */
+	/* clang-format off */
+repeat:
+	for (src = wwid, dst = buf;
+	     dst - buf < WWID_SIZE - 1 && *src;
+	     src++, dst++) {
+		/*clang-format on */
+		int c;
+
+		if (_is_whitelisted_char(*src)) {
+			*dst = *src;
+			continue;
+		}
+		if (*src == '\\') {
+			c = parse_mangle_seq(src, end);
+			if (c == -1) {
+				condlog(3, "%s: wwid \"%s\" contains invalid mangle sequence \"%s\"",
+					__func__, wwid, src);
+				bad = true;
+				break;
+			}
+			mangled = true;
+			/*
+			 * Set src to the last character of '\xHH'. The src++
+			 * in the loop above will move to the char after it.
+			 */
+			src += 3;
+			*dst = unmangled_char(c);
+		} else {
+			if (keep_invalid) {
+				if (!invalid)
+					condlog(3, "%s: wwid \"%s\" contains illegal character '%02x'",
+						__func__, wwid, (unsigned char)*src);
+				invalid = true;
+			}
+			*dst = '_';
+		}
+	}
+	/*
+	 * Special case: the WWID contains both invalid chars and \xHH
+	 * sequences.  This causes an error in libdm; maps with such WWIDs
+	 * can't be created.  Repeat, and this time replace the invalid
+	 * characters with '_'. This is similar to what scsi_id does.  We don't
+	 * do this the first time around because if we see no \xHH sequences,
+	 * just leaving invalid characters in place is the best strategy (libdm
+	 * will mangle them).
+	 */
+	if (!bad && invalid && mangled) {
+		keep_invalid = invalid = mangled = false;
+		goto repeat;
+	}
+
+	*dst = '\0';
+	/*
+	 * 1. If we found an invalid character, it can't be mangled by udev,
+	 *    use original WWID.
+	 * 2. If we didn't found a `\xHH`, it isn't mangled, use original.
+	 * 3. If the unmangled WWID is known, use it.
+	 * 4. If the original WWID is known, use it.
+	 * 5. If in doubt, use the unmangled WWID.
+	 */
+	if (bad || invalid || !mangled ||
+	    (check_wwids_file(buf, 0) && !check_wwids_file(wwid, 0))) {
+		rc = strlcpy(new_wwid, wwid, WWID_SIZE);
+		condlog(4, "%s: kept WWID \"%s\"", __func__, new_wwid);
+	} else {
+		rc = strlcpy(new_wwid, buf, WWID_SIZE);
+		condlog(3, "%s: unmangled WWID \"%s\" -> \"%s\"", __func__,
+			wwid, new_wwid);
+	}
+	return rc;
+}
 
 int
 alloc_path_with_pathinfo (struct config *conf, struct udev_device *udevice,
@@ -65,8 +193,7 @@ alloc_path_with_pathinfo (struct config *conf, struct udev_device *udevice,
 	if (!pp)
 		return PATHINFO_FAILED;
 
-	if (wwid)
-		strlcpy(pp->wwid, wwid, sizeof(pp->wwid));
+	maybe_unmangle_wwid(pp->wwid, wwid);
 
 	if (safe_sprintf(pp->dev, "%s", devname)) {
 		condlog(0, "pp->dev too small");
@@ -2163,8 +2290,8 @@ get_udev_uid(struct path * pp, const char *uid_attribute, struct udev_device *ud
 	value = udev_device_get_property_value(udev, uid_attribute);
 	if ((!value || strlen(value) == 0) && pp->can_use_env_uid)
 		value = getenv(uid_attribute);
-	if (value && strlen(value)) {
-		len = strlcpy(pp->wwid, value, WWID_SIZE);
+	if (value && *value) {
+		len = maybe_unmangle_wwid(pp->wwid, value);
 		if (len >= WWID_SIZE) {
 			len = fix_broken_nvme_wwid(pp, value, WWID_SIZE);
 			if (len > 0)
