@@ -86,6 +86,7 @@ lib/libchecktur.so:
 	@echo == running $< ==
 	$(Q)ulimit -c unlimited; \
 	LD_LIBRARY_PATH=.:$(mpathutildir):$(mpathcmddir) ./$< >$@ 2>&1 || { cat "$@"; false; }
+	@sed -n '/SKIPPED \] [0-9]* test/,/SKIPPED TEST/p' $@
 
 %.vgr:  %-test lib/libchecktur.so
 	@echo == running valgrind for $< ==
