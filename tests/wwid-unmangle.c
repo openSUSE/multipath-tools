@@ -255,8 +255,6 @@ static void test_wwid_unmangle_05(void **state)
 	const char *const expected = "wwid with mangled space";
 	size_t res;
 
-	skip();
-
 	will_return_int(__wrap_check_wwids_file, 1);
 	will_return_int(__wrap_check_wwids_file, 1);
 	res = maybe_unmangle_wwid(wwid_buf, wwid);
@@ -271,8 +269,6 @@ static void test_wwid_unmangle_06(void **state)
 	const char *const wwid = "wwid\\x20with\\x5cx5cmangled\\x20backslash";
 	const char *const expected = "wwid with\\mangled backslash";
 	size_t res;
-
-	skip();
 
 	will_return_int(__wrap_check_wwids_file, 1);
 	will_return_int(__wrap_check_wwids_file, 1);
@@ -767,7 +763,7 @@ static void test_mangle_hex_01(void **state)
 			[SCSI_ID_MANGLE] = { "X\\x3bY", "X;Y" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* \xHH sequences encoding a UTF-8 character */
@@ -781,7 +777,7 @@ static void test_mangle_hex_02(void **state)
 			[SCSI_ID_MANGLE] = { "X\\xe2\\x86\\x92Y", "X→Y" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* \xHH sequence encoding an unprintable character */
@@ -795,7 +791,7 @@ static void test_mangle_hex_03(void **state)
 			[SCSI_ID_MANGLE] = { "X\\x09Y", "X_Y" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* \xHH sequence that has been mangled several times */
@@ -809,8 +805,7 @@ static void test_mangle_hex_04(void **state)
 			[SCSI_ID_MANGLE] = { "X\\x5cx5cx3bY", "X;Y" },
 		}
 	};
-	run_mangle_test(&t, SKIP(NO_MANGLE) | SKIP(SG_INQ_MANGLE) |
-				    SKIP(SCSI_ID_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* illegal ASCII and UTF-8 characters */
@@ -838,7 +833,7 @@ static void test_mangle_combo_02(void **state)
 			[SCSI_ID_MANGLE] = { "X_Y\\x3bZ", "X_Y;Z" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* illegal ASCII character after \xHH sequence */
@@ -852,7 +847,7 @@ static void test_mangle_combo_03(void **state)
 			[SCSI_ID_MANGLE] = { "X\\x3bY_Z", "X;Y_Z" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* UTF-8 character before \xHH sequence */
@@ -866,7 +861,7 @@ static void test_mangle_combo_04(void **state)
 			[SCSI_ID_MANGLE] = { "X→Y\\x3bZ", "X→Y;Z" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* UTF-8 character after \xHH sequence */
@@ -880,7 +875,7 @@ static void test_mangle_combo_05(void **state)
 			[SCSI_ID_MANGLE] = { "X\\x3bY→Z", "X;Y→Z" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* illegal ASCII, UTF-8 character, and \xHH sequence */
@@ -894,7 +889,7 @@ static void test_mangle_combo_06(void **state)
 			[SCSI_ID_MANGLE] = { "X→Y_Z\\x3b", "X→Y_Z;" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 /* \xHH sequence, UTF-8 character, and illegal ASCII */
@@ -908,7 +903,7 @@ static void test_mangle_combo_07(void **state)
 			[SCSI_ID_MANGLE] = { "X\\x3bY→Z_", "X;Y→Z_" },
 		}
 	};
-	run_mangle_test(&t, SKIP(SG_INQ_MANGLE));
+	run_mangle_test(&t, 0);
 }
 
 static int test_wwid_mangle_unmangle(void)

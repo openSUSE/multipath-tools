@@ -81,6 +81,30 @@ static char unmangled_char(int c)
 	return (c & 0x80) || isprint(c) ? c : '_';
 }
 
+/*
+ * Decode all valid \xHH sequences in s, in place.
+ * Returns the number of decoded sequences.
+ */
+static int unmangle_in_place(char *s)
+{
+	const char *src, *end = s + strlen(s);
+	char *dst;
+	int c, n = 0;
+
+	for (src = dst = s; *src; src++, dst++) {
+		c = parse_mangle_seq(src, end);
+		if (c == -1) {
+			*dst = *src;
+			continue;
+		}
+		*dst = unmangled_char(c);
+		src += 3;
+		n++;
+	}
+	*dst = '\0';
+	return n;
+}
+
 size_t maybe_unmangle_wwid(char new_wwid[WWID_SIZE], const char *wwid)
 {
 	char buf[WWID_SIZE], *dst;
@@ -153,6 +177,20 @@ repeat:
 	}
 
 	*dst = '\0';
+
+	/*
+	 * The WWID may have been mangled more than once, e.g. if the device's
+	 * WWID contained a \xHH sequence, which sg_inq mangles to \x5cxHH.
+	 * Such sequences must be strictly avoided in WWIDs used by multipathd,
+	 * because libdm mangling/unmangling will modify them, and because
+	 * libdm rejects "\x5cx" right away. Therefore unmangle until no \xHH
+	 * sequences are left. This terminates, because every pass shortens
+	 * the string by at least 3 characters.
+	 */
+	if (!bad && !invalid && mangled)
+		while (unmangle_in_place(buf) > 0)
+			;
+
 	/*
 	 * 1. If we found an invalid character, it can't be mangled by udev,
 	 *    use original WWID.
