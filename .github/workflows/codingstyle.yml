@@ -9,7 +9,7 @@ on:
       - 'stable-*'
     paths:
       - '.clang-format'
-      - '.github/workflows/codingstyle.yaml'
+      - '.github/workflows/codingstyle.yml'
       - '**.h'
       - '**.c'
   pull_request:
@@ -19,25 +19,47 @@ on:
       - 'stable-*'
     paths:
       - '.clang-format'
-      - '.github/workflows/codingstyle.yaml'
+      - '.github/workflows/codingstyle.yml'
       - '**.h'
       - '**.c'
 
 permissions:
   contents: read
 
+env:
+  # Pinned clang-format version from PyPI. Bump deliberately.
+  # Note: git-clang-format before 23.1.5 also formats the line preceding
+  # pure-deletion hunks, flagging untouched legacy code.
+  # Install the same version locally with:
+  #   pipx install clang-format==<version>
+  CLANG_FORMAT_VERSION: 23.1.5
+
 jobs:
   stylecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: install clang-format
+        run: |
+          pipx install "clang-format==${CLANG_FORMAT_VERSION}"
+          clang-format --version
+          command -v git-clang-format
       - run: >-
-          echo "BASEREF=${{ github.event.pull_request.base.sha }}" >>$GITHUB_ENV
+          echo "BASEREF=${{ github.event.pull_request.base.sha }}" >>"$GITHUB_ENV"
         if: github.event_name == 'pull_request'
       - run: >-
-          echo "BASEREF=${{ github.event.before }}" >>$GITHUB_ENV
+          echo "BASEREF=${{ github.event.before }}" >>"$GITHUB_ENV"
         if: github.event_name == 'push'
-      - run: git fetch --depth=1 origin ${{ env.BASEREF }}
-      - uses: yshui/git-clang-format-lint@master
-        with:
-          base: ${{ env.BASEREF }}
+      - run: git fetch --depth=1 origin "$BASEREF"
+      - name: git clang-format
+        run: |
+          out=$(git clang-format --diff --commit "$BASEREF")
+          case "$out" in
+            ""|"no modified files to format"|"clang-format did not modify any files")
+              exit 0
+              ;;
+          esac
+          echo "You have introduced coding style breakages, suggested changes:"
+          echo
+          printf '%s\n' "$out"
+          exit 1
