@@ -1382,9 +1382,12 @@ The default is: \fB\(dqNONE\(dq\fR
 If set to \fIyes\fR, when a failed path is restored, its wwid is rechecked. If
 the wwid has changed, the path is removed from the current multipath device,
 and re-added as a new path. Multipathd will also recheck a path's wwid if it is
-manually re-added. This option only works for SCSI devices that are configured
-to use the default uid_attribute, \fIID_SERIAL\fR, or sysfs for getting their
-wwid.
+manually re-added, and before re-adding a path whose wwid udev reported as
+changed. If the device doesn't confirm the new wwid, its wwid can't be read, or
+the path's state isn't known yet, the path is left out of the multipath device
+and udev is asked to report its wwid again. This option only works for SCSI
+devices that are configured to use the default uid_attribute, \fIID_SERIAL\fR,
+or sysfs for getting their wwid.
 .RS
 .TP
 The default is: \fBno\fR

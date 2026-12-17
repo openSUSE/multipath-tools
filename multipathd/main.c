@@ -1140,15 +1140,25 @@ handle_path_wwid_change(struct path *pp, struct vectors *vecs)
 	return removed;
 }
 
-bool
-check_path_wwid_change(struct path *pp)
+enum wwid_check_result {
+	WWID_CHECK_MATCH,
+	WWID_CHECK_MISMATCH,
+	WWID_CHECK_FAILED,
+};
+
+/*
+ * Compare pp->wwid with the WWID that the device reports over SG_IO.
+ * WWID_CHECK_FAILED means that the device's WWID couldn't be read, so
+ * nothing is known about whether it matches.
+ */
+static enum wwid_check_result check_path_wwid(struct path *pp)
 {
 	char wwid[WWID_SIZE];
 	int len = 0;
 	size_t i;
 
 	if (!strlen(pp->wwid))
-		return false;
+		return WWID_CHECK_MATCH;
 
 	/* Get the real fresh device wwid by sgio. sysfs still has old
 	 * data, so only get_vpd_sgio will work to get the new wwid */
@@ -1157,7 +1167,7 @@ check_path_wwid_change(struct path *pp)
 	if (len <= 0) {
 		condlog(2, "%s: failed to check wwid by sgio: len = %d",
 			pp->dev, len);
-		return false;
+		return WWID_CHECK_FAILED;
 	}
 
 	/*Strip any trailing blanks */
@@ -1169,10 +1179,15 @@ check_path_wwid_change(struct path *pp)
 	if (strncmp(wwid, pp->wwid, WWID_SIZE)) {
 		condlog(0, "%s: wwid '%s' doesn't match wwid '%s' from device",
 			pp->dev, pp->wwid, wwid);
-		return true;
+		return WWID_CHECK_MISMATCH;
 	}
 
-	return false;
+	return WWID_CHECK_MATCH;
+}
+
+bool check_path_wwid_change(struct path *pp)
+{
+	return check_path_wwid(pp) == WWID_CHECK_MISMATCH;
 }
 
 /*
@@ -1181,8 +1196,7 @@ check_path_wwid_change(struct path *pp)
  */
 static int uev_update_path (struct uevent *uev, struct vectors * vecs);
 
-static int
-uev_add_path (struct uevent *uev, struct vectors * vecs, int need_do_map)
+static int uev_add_path(struct uevent *uev, struct vectors *vecs, unsigned int flags)
 {
 	struct path *pp;
 	int ret = 0, i;
@@ -1234,7 +1248,7 @@ uev_add_path (struct uevent *uev, struct vectors * vecs, int need_do_map)
 				     DI_ALL | DI_BLACKLIST);
 			pthread_cleanup_pop(1);
 			if (r == PATHINFO_OK && !prev_mpp)
-				ret = ev_add_path(pp, vecs, need_do_map);
+				ret = ev_add_path(pp, vecs, flags);
 			else if (r == PATHINFO_OK &&
 				 !strncmp(pp->wwid, prev_mpp->wwid, WWID_SIZE)) {
 				/*
@@ -1309,7 +1323,7 @@ uev_add_path (struct uevent *uev, struct vectors * vecs, int need_do_map)
 		conf = get_multipath_config();
 		pp->checkint = conf->checkint;
 		put_multipath_config(conf);
-		ret = ev_add_path(pp, vecs, need_do_map);
+		ret = ev_add_path(pp, vecs, flags);
 	} else {
 		condlog(0, "%s: failed to store path info, "
 			"dropping event",
@@ -1329,8 +1343,7 @@ out:
  * 0: added
  * 1: error
  */
-int
-ev_add_path (struct path * pp, struct vectors * vecs, int need_do_map)
+int ev_add_path(struct path *pp, struct vectors *vecs, unsigned int flags)
 {
 	struct multipath * mpp;
 	char *params __attribute__((cleanup(cleanup_charp))) = NULL;
@@ -1345,6 +1358,34 @@ ev_add_path (struct path * pp, struct vectors * vecs, int need_do_map)
 	if (strlen(pp->wwid) == 0) {
 		condlog(0, "%s: failed to get path uid", pp->dev);
 		goto fail; /* leave path added to pathvec */
+	}
+	/*
+	 * The path is re-added because udev reported a new WWID, possibly in
+	 * an old uevent. Confirm it with the device before the path can end up
+	 * in the map of another LUN. If that fails, or the path state isn't
+	 * known yet, leave the path out and retrigger udev.
+	 */
+	if ((flags & ADD_PATH_CHECK_WWID) && pp->recheck_wwid == RECHECK_WWID_ON) {
+		const char *reason = NULL;
+
+		if (pp->state == PATH_PENDING)
+			reason = "path state is pending";
+		else if ((pp->state == PATH_UP || pp->state == PATH_GHOST) &&
+			 check_path_wwid(pp) != WWID_CHECK_MATCH)
+			reason = "wwid not confirmed by device";
+
+		if (reason) {
+			struct config *conf;
+
+			condlog(2, "%s: not adding path, %s, wwid '%s'",
+				pp->dev, reason, pp->wwid);
+			memset(pp->wwid, 0, WWID_SIZE);
+			pp->initialized = INIT_MISSING_UDEV;
+			conf = get_multipath_config();
+			pp->tick = conf->retrigger_delay;
+			put_multipath_config(conf);
+			goto fail;
+		}
 	}
 	mpp = find_mp_by_wwid(vecs->mpvec, pp->wwid);
 	if (mpp && pp->size && mpp->size != pp->size) {
@@ -1401,7 +1442,7 @@ rescan:
 			goto fail; /* leave path added to pathvec */
 	}
 
-	if (!need_do_map)
+	if (!(flags & ADD_PATH_LOAD_MAP))
 		return 0;
 
 	/*
@@ -1687,6 +1728,7 @@ uev_update_path (struct uevent *uev, struct vectors * vecs)
 	struct path * pp;
 	struct config *conf;
 	int needs_reinit = 0;
+	unsigned int reinit_flags = ADD_PATH_LOAD_MAP;
 
 	switch ((rc = change_foreign(uev->udev))) {
 	case FOREIGN_OK:
@@ -1737,6 +1779,7 @@ uev_update_path (struct uevent *uev, struct vectors * vecs)
 				uev->kernel, wwid, pp->wwid);
 			ev_remove_path(pp, vecs, 1);
 			needs_reinit = 1;
+			reinit_flags = ADD_PATH_LOAD_MAP | ADD_PATH_CHECK_WWID;
 			goto out;
 		} else if (pp->initialized == INIT_PARTIAL) {
 			udev_device_unref(pp->udev);
@@ -1803,7 +1846,7 @@ out:
 	lock_cleanup_pop(vecs->lock);
 	/* pp->initialized must not be INIT_PARTIAL if needs_reinit is set */
 	if (needs_reinit)
-		return uev_add_path(uev, vecs, 1);
+		return uev_add_path(uev, vecs, reinit_flags);
 	if (!pp) {
 		/* If the path is blacklisted, print a debug/non-default verbosity message. */
 		if (uev->udev) {
@@ -1943,7 +1986,7 @@ uev_trigger (struct uevent * uev, void * trigger_data)
 	}
 
 	if (!strncmp(uev->action, "add", 3))
-		r += uev_add_path(uev, vecs, 1);
+		r += uev_add_path(uev, vecs, ADD_PATH_LOAD_MAP);
 	if (!strncmp(uev->action, "remove", 6))
 		r += uev_remove_path(uev, vecs, 1);
 	if (!strncmp(uev->action, "change", 6))
@@ -3047,7 +3090,7 @@ update_uninitialized_path(struct vectors * vecs, struct path * pp)
 		pthread_cleanup_pop(1);
 		/* INIT_OK implies ret == PATHINFO_OK */
 		if (pp->initialized == INIT_OK) {
-			ev_add_path(pp, vecs, 1);
+			ev_add_path(pp, vecs, ADD_PATH_LOAD_MAP);
 			pp->tick = 1;
 		} else if (ret == PATHINFO_SKIPPED) {
 			int i;
@@ -3068,7 +3111,7 @@ update_uninitialized_path(struct vectors * vecs, struct path * pp)
 					CHECK_PATH_REMOVED :
 					CHECK_PATH_SKIPPED;
 		}
-		ev_add_path(pp, vecs, 1);
+		ev_add_path(pp, vecs, ADD_PATH_LOAD_MAP);
 		pp->tick = 1;
 	}
 	return CHECK_PATH_CHECKED;

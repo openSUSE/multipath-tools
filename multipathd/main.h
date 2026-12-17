@@ -36,7 +36,18 @@ enum daemon_status wait_for_state_change_if(enum daemon_status oldstate,
 					    unsigned long ms);
 void schedule_reconfigure(enum force_reload_types requested_type);
 int need_to_delay_reconfig (struct vectors *);
-int ev_add_path (struct path *, struct vectors *, int);
+/*
+ * ADD_PATH_LOAD_MAP: put the path into a map. Without it, the path is only
+ * added to the multipath structures (merged uevents).
+ * ADD_PATH_CHECK_WWID: the path is being re-added because udev reported a
+ * different WWID than it had before. If recheck_wwid is set, confirm the
+ * WWID with the device before the path is put into a map.
+ */
+enum add_path_flags {
+	ADD_PATH_LOAD_MAP = (1 << 0),
+	ADD_PATH_CHECK_WWID = (1 << 1),
+};
+int ev_add_path(struct path *, struct vectors *, unsigned int);
 int ev_remove_path (struct path *, struct vectors *, int);
 int ev_add_map (char *, const char *, struct vectors *);
 int flush_map(struct multipath *, struct vectors *);
