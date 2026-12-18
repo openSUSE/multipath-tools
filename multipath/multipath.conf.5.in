@@ -285,7 +285,7 @@ of the device node name (e.g. \fIsd:ATTR\fR matches \fIsda\fR), and
 \fIATTR\fR is the name of the udev property to use for matching devices.
 .PP
 If this option is configured and matches the device
-node name of a device, it overrides any other configured  methods for
+node name of a device, it overrides any other configured methods for
 determining the WWID for this device.
 .PP
 This option cannot be changed during runtime with the multipathd \fBreconfigure\fR command.
@@ -662,7 +662,7 @@ The default is: \fBno\fR
 .TP
 .B checker_timeout
 Specify the timeout to use for path checkers and prioritizers, in seconds.
-Only prioritizers that issue scsi commands use checker_timeout.  If a path
+Only prioritizers that issue scsi commands use checker_timeout. If a path
 does not respond to the checker command after \fIchecker_timeout\fR
 seconds have elapsed, it is considered down.
 .RS
@@ -912,7 +912,7 @@ The default is: \fByes\fR
 .B force_sync
 If set to
 .I yes
-, multipathd will call the path checkers in sync mode only.  This means that
+, multipathd will call the path checkers in sync mode only. This means that
 only one checker will run at a time, and that multipathd may pause operating
 while it is waiting for a device to respond. This is useful in the case where many
 multipathd checkers running in parallel causes significant CPU pressure.
@@ -943,8 +943,8 @@ The default is: \fBno\fR
 If set to
 .I yes
 , multipathd will do a deferred remove instead of a regular remove when the
-last path device has been deleted.  This means that if the multipath device is
-still in use, it will be freed when the last user closes it.  If path is added
+last path device has been deleted. This means that if the multipath device is
+still in use, it will be freed when the last user closes it. If path is added
 to the multipath device before the last user closes it, the deferred remove
 will be canceled.
 .RS
@@ -995,7 +995,7 @@ The default is: \fBno\fR
 .TP
 .B san_path_err_forget_rate
 If set to a value greater than 0, multipathd will check whether the path failures
-has exceeded  the san_path_err_threshold within this many checks i.e
+has exceeded the san_path_err_threshold within this many checks i.e
 san_path_err_forget_rate . If so we will not reinstate the path till
 san_path_err_recovery_time. See "Shaky paths detection" below.
 .RS
@@ -1008,8 +1008,8 @@ The default is: \fBno\fR
 .B san_path_err_recovery_time
 If set to a value greater than 0, multipathd will make sure that when path failures
 has exceeded the san_path_err_threshold within san_path_err_forget_rate then the path
-will be placed in failed state for san_path_err_recovery_time duration.Once san_path_err_recovery_time
-has timeout  we will reinstate the failed path .
+will be placed in failed state for san_path_err_recovery_time duration.
+Once san_path_err_recovery_time has timeout we will reinstate the failed path.
 san_path_err_recovery_time value should be in secs.
 See "Shaky paths detection" below.
 .RS
@@ -1074,7 +1074,7 @@ The default is: \fBno\fR
 One of the four parameters of supporting path check based on accounting IO
 error such as intermittent error. Refer to
 \fImarginal_path_err_sample_time\fR. If this parameter is set to a positive
-value, the failed path of  which the IO error rate is larger than
+value, the failed path of which the IO error rate is larger than
 \fImarginal_path_err_rate_threshold\fR will be kept in failed state for
 \fImarginal_path_err_recheck_gap_time\fR seconds. When
 \fImarginal_path_err_recheck_gap_time\fR seconds expires, the path will be
@@ -1124,7 +1124,7 @@ being reinstated until they have been monitored for some time. This can cause
 situations where all non-marginal paths are down, and no paths are usable
 until multipathd detects this and reinstates a marginal path. If the multipath
 device is not configured to queue IO in this case, it can cause IO errors to
-occur, even though there are marginal paths available.  However, if this
+occur, even though there are marginal paths available. However, if this
 option is set to \fIon\fR, when one of the marginal path detecting methods
 determines that a path is marginal, it will be reinstated and placed in a
 separate pathgroup that will only be used after all the non-marginal pathgroups
@@ -1350,9 +1350,9 @@ The default is: \fBno\fR
 .
 .TP
 .B auto_resize
-Controls when multipathd will automatically resize a multipath device.  If set
+Controls when multipathd will automatically resize a multipath device. If set
 to \fInever\fR, multipath devices must always be manually resized by either
-running \fBmultipathd resize map <name>\fR.  If set to \fIgrow_only\fR, when
+running \fBmultipathd resize map <name>\fR. If set to \fIgrow_only\fR, when
 multipathd detects that all of a multipath device's paths have increased in
 size, it will automatically grow the multipath device to the new size. If set
 to \fIgrow_shrink\fR, multipathd will also automatically shrink the device
@@ -1859,7 +1859,7 @@ the values are taken from the \fIdevices\fR or \fIdefaults\fR sections:
 .LP
 The overrides section also recognizes the optional \fIprotocol\fR subsection,
 and can contain multiple protocol subsections. Path devices are matched against
-the protocol subsection using the mandatory \fItype\fR attribute.  Attributes
+the protocol subsection using the mandatory \fItype\fR attribute. Attributes
 in a matching protocol subsection take precedence over attributes in the rest
 of the overrides section. If there are multiple matching protocol subsections,
 later entries take precedence.

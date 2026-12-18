@@ -118,7 +118,7 @@ other commands must be issued by root.
 .PP
 It is possible to change the sockets that multipathd listens on. If
 \fImultipathd.socket\fR is running, multipathd will use the sockets it listens
-on.  A maximum of two sockets can be defined by \fImultipathd.socket\fR, and by
+on. A maximum of two sockets can be defined by \fImultipathd.socket\fR, and by
 default it listens on \fI@ABSTRACT_SOCKET@\fR and \fI@PATHNAME_SOCKET@\fR. If
 \fImultipathd.socket\fR is not running, a single socket can be configured for
 listening on by setting the \fIMULTIPATH_SOCKET_NAME\fR environment variable
