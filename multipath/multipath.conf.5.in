@@ -662,7 +662,7 @@ The default is: \fBno\fR
 .TP
 .B checker_timeout
 Specify the timeout to use for path checkers and prioritizers, in seconds.
-Only prioritizers that issue scsi commands use checker_timeout. If a path
+Only prioritizers that issue SCSI commands use checker_timeout. If a path
 does not respond to the checker command after \fIchecker_timeout\fR
 seconds have elapsed, it is considered down.
 .RS
@@ -770,11 +770,11 @@ The default is: \fB<hardware dependent>\fR
 .TP
 .B eh_deadline
 Specify the maximum number of seconds the SCSI layer will spend doing error
-handling when scsi devices fail. After this timeout the scsi layer will perform
+handling when SCSI devices fail. After this timeout the SCSI layer will perform
 a full HBA reset. Setting this may be necessary in cases where the rport is
 never lost, so \fIfast_io_fail_tmo\fR and \fIdev_loss_tmo\fR will never
-trigger, but (frequently due to load) scsi commands still hang. \fBNote:\fR when
-the scsi error handler performs the HBA reset, all target paths on that HBA
+trigger, but (frequently due to load) SCSI commands still hang. \fBNote:\fR when
+the SCSI error handler performs the HBA reset, all target paths on that HBA
 will be affected. eh_deadline should only be set in cases where all targets on
 the affected HBAs are multipathed.
 .RS
@@ -1433,7 +1433,7 @@ Regular expression matching the device nodes to be excluded/included.
 .PP
 The default \fIblacklist\fR consists of the regular expression
 \fB"!^(sd[a-z]|dasd[a-z]|nvme[0-9])"\fR. This causes all device types other
-than scsi, dasd, and nvme to be excluded from multipath handling by default.
+than SCSI, DASD, and NVMe to be excluded from multipath handling by default.
 .RE
 .TP
 .B wwid
