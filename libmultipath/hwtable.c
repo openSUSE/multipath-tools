@@ -208,7 +208,7 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = 12,
 	},
 	{
-		/* P2000 family */
+		// P2000 G3 MSA family
 		.vendor        = "HP",
 		.product       = "(P2000 G3 FC|P2000G3 FC/iSCSI|P2000 G3 SAS|P2000 G3 iSCSI)",
 		.pgpolicy      = GROUP_BY_PRIO,
@@ -371,7 +371,7 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = NO_PATH_RETRY_QUEUE,
 	},
 	{
-		/* MD Series */
+		// PowerVault MD3 Series
 		.vendor        = "DELL",
 		.product       = "^MD3",
 		.bl_product    = "Universal Xport",
@@ -399,7 +399,7 @@ static struct hwentry default_hw[] = {
 		.no_path_retry = 3,
 	},
 	{
-		/* PowerVault ME 4/5 families */
+		// (Dot Hill) PowerVault ME Series
 		.vendor        = "DellEMC",
 		.product       = "^ME",
 		.pgpolicy      = GROUP_BY_PRIO,
@@ -495,7 +495,7 @@ static struct hwentry default_hw[] = {
 	 * Maintainer: Matthias Rudolph <Matthias.Rudolph@hitachivantara.com>
 	 */
 	{
-		/* USP-V, HUS VM, and VSP Series / HPE XP */
+		// TagmaStore USP/NSC, USP V/VM, HUS VM, and VSP Series / HPE XP
 		.vendor        = "(HITACHI|HP|HPE)",
 		.product       = "^OPEN-",
 		.pgpolicy      = GROUP_BY_PRIO,
