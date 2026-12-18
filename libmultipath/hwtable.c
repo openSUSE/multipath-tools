@@ -829,6 +829,15 @@ static struct hwentry default_hw[] = {
 		.pgfailback    = -FAILBACK_IMMEDIATE,
 		.no_path_retry = 30,
 	},
+	{
+		// (Dot Hill) DSx200 Series
+		.vendor        = "Lenovo|LENOVO",
+		.product       = "(DS[246]200|S[23]200)",
+		.pgpolicy      = GROUP_BY_PRIO,
+		.pgfailback    = -FAILBACK_IMMEDIATE,
+		.prio_name     = PRIO_ALUA,
+		.no_path_retry = 30,
+	},
 	/*
 	 * NetApp
 	 */
