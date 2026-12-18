@@ -74,7 +74,6 @@
 #include "debug.h"
 #include "time-util.h"
 #include "runner.h"
-#include "runner.h"
 #include "globals.c"
 #include "../third-party/valgrind/valgrind.h"
 
